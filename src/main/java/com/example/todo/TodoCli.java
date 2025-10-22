@@ -178,7 +178,13 @@ public final class TodoCli {
         if (commandArgs.isEmpty()) {
             // no command captured, maybe only command without options
             // iterate again to capture plain command
-            for (String arg : args) {
+            for (int i = 0; i < args.length; i++) {
+                String arg = args[i];
+                if ("--data-file".equals(arg)) {
+                    // skip the value which was already validated above
+                    i++;
+                    continue;
+                }
                 if (!arg.startsWith("--")) {
                     commandArgs.add(arg);
                 }

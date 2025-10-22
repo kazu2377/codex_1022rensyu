@@ -1,7 +1,8 @@
 package com.example.todo;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +18,8 @@ public final class TodoServiceTest {
                 new TestCase("rejectBlankDescription", TodoServiceTest::testRejectBlankDescription),
                 new TestCase("completeFlow", TodoServiceTest::testCompleteFlow),
                 new TestCase("completeNonExisting", TodoServiceTest::testCompleteNonExisting),
-                new TestCase("delete", TodoServiceTest::testDelete)
+                new TestCase("delete", TodoServiceTest::testDelete),
+                new TestCase("cliHandlesOnlyGlobalOption", TodoServiceTest::testCliHandlesOnlyGlobalOption)
         );
 
         int failures = 0;
@@ -101,6 +103,38 @@ public final class TodoServiceTest {
         }
         if (!thrown) {
             throw new AssertionError("Deleting twice should throw");
+        }
+    }
+
+    private static void testCliHandlesOnlyGlobalOption() {
+        TodoCli cli = new TodoCli();
+        String[] cliArgs = {"--data-file", "custom.db"};
+
+        ByteArrayOutputStream stdoutBuffer = new ByteArrayOutputStream();
+        ByteArrayOutputStream stderrBuffer = new ByteArrayOutputStream();
+        PrintStream originalOut = System.out;
+        PrintStream originalErr = System.err;
+
+        try (PrintStream stdout = new PrintStream(stdoutBuffer);
+             PrintStream stderr = new PrintStream(stderrBuffer)) {
+            System.setOut(stdout);
+            System.setErr(stderr);
+
+            int exitCode = cli.run(cliArgs);
+            assert exitCode == 1 : "Expected exit code 1 for missing command";
+        } finally {
+            System.setOut(originalOut);
+            System.setErr(originalErr);
+        }
+
+        String stderrOutput = stderrBuffer.toString();
+        if (!stderrOutput.isEmpty()) {
+            throw new AssertionError("Expected no stderr output but got: " + stderrOutput.trim());
+        }
+
+        String stdoutOutput = stdoutBuffer.toString();
+        if (!stdoutOutput.contains("Usage: todo")) {
+            throw new AssertionError("Expected usage instructions when command is missing");
         }
     }
 
